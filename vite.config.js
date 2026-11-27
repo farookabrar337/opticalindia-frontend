@@ -15,7 +15,7 @@ export default defineConfig({
       '@assets': fileURLToPath(new URL('./public/assets', import.meta.url))
     }
   },
-  base: "/optical-frontend/",
+  base: "/",
   build: {
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
