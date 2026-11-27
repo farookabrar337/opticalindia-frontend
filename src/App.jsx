@@ -9,6 +9,7 @@ import ActionBar from './components/ActionBar';
 import DashboardPage from './components/DashboardPage';
 import LoginPage from './components/LoginPage';
 import DeliveryModal from './components/DeliveryModal';
+import LandingApp from './LandingApp';
 import { BILLS_API as API_BASE } from './config/api';
 import { formatBillNo, getNextSequentialBillNo } from './utils/billNumber';
 
@@ -88,25 +89,14 @@ function AppContent() {
 
   // Current active view calculated from current route hash
   const currentPath = location.pathname.replace(/^\//, '');
+  const isLandingRoute = location.pathname === '/' || currentPath === '';
   const currentView = currentPath || 'dashboard';
-
-  // Handle direct navigation to /optics-admin without hash
-  useEffect(() => {
-    if (window.location.pathname.includes('optics-admin') && !window.location.hash.includes('optics-admin')) {
-      navigate('/optics-admin', { replace: true });
-    }
-  }, [navigate]);
 
   // Authentication State
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('optics_current_user');
-      if (!saved) return null;
-      const parsed = JSON.parse(saved);
-      if (parsed && !parsed.branch) {
-        parsed.branch = parsed.role === 'admin' ? 'All' : 'Optics India';
-      }
-      return parsed;
+      return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
@@ -222,15 +212,6 @@ function AppContent() {
       return bill;
     }));
 
-    // 4. Update current logged-in user if assigned to this branch
-    if (currentUser && (currentUser.branch || '').toLowerCase() === cleanOld.toLowerCase()) {
-      const updatedUser = { ...currentUser, branch: cleanNew };
-      setCurrentUser(updatedUser);
-      try {
-        localStorage.setItem('optics_current_user', JSON.stringify(updatedUser));
-      } catch (e) {}
-    }
-
     showNotification(`Branch "${cleanOld}" updated to "${cleanNew}" successfully!`, 'success');
     return true;
   };
@@ -287,36 +268,22 @@ function AppContent() {
       return bill;
     }));
 
-    // 5. Update current logged-in user if assigned to this deleted branch
-    if (currentUser && (currentUser.branch || '').toLowerCase() === cleanTarget.toLowerCase()) {
-      const updatedUser = { ...currentUser, branch: fallbackBranch };
-      setCurrentUser(updatedUser);
-      try {
-        localStorage.setItem('optics_current_user', JSON.stringify(updatedUser));
-      } catch (e) {}
-    }
-
     showNotification(`Branch "${cleanTarget}" deleted successfully. Any staff were reassigned to ${fallbackBranch}.`, 'info');
     return true;
   };
 
   const handleLoginSuccess = (user) => {
-    const sanitizedUser = {
-      ...user,
-      branch: user.role === 'admin' ? (user.branch || 'All') : (user.branch || 'Optics India').trim()
-    };
-    setCurrentUser(sanitizedUser);
-    localStorage.setItem('optics_current_user', JSON.stringify(sanitizedUser));
-    showNotification(`Welcome, ${sanitizedUser.name || sanitizedUser.role}! Logged in successfully.`, 'success');
+    setCurrentUser(user);
+    localStorage.setItem('optics_current_user', JSON.stringify(user));
+    showNotification(`Welcome, ${user.name || user.role}! Logged in successfully.`, 'success');
     navigate('/dashboard');
   };
 
   const handleLogout = () => {
-    const wasAdmin = currentUser?.role === 'admin';
     setCurrentUser(null);
     localStorage.removeItem('optics_current_user');
     showNotification('Logged out successfully.', 'info');
-    navigate(wasAdmin ? '/optics-admin' : '/login');
+    navigate('/login');
   };
 
   const handleAddStaff = (newStaff) => {
@@ -382,28 +349,9 @@ function AppContent() {
     showNotification(`Bill #${formatBillNo(billRecord.billNo)} loaded into form.`, 'success');
   };
 
-  // Current session user role and assigned branch
-  const userRole = currentUser?.role || 'salesperson';
-  const userBranch = (currentUser?.branch || 'Optics India').trim();
-
-  // Strict branch data access control:
-  // Admin can see all branches.
-  // Employee / Salesperson can strictly and exclusively see ONLY their assigned branch.
-  const accessibleBills = useMemo(() => {
-    if (!currentUser || currentUser.role === 'admin') {
-      return bills;
-    }
-    const target = (currentUser.branch || 'Optics India').toLowerCase();
-    return bills.filter(b => (b.branch || 'Optics India').toLowerCase() === target);
-  }, [bills, currentUser]);
-
   const fetchBills = useCallback(async (query = '') => {
     try {
-      let url = `${API_BASE}?query=${encodeURIComponent(query)}`;
-      if (currentUser && currentUser.role !== 'admin' && currentUser.branch) {
-        url += `&branch=${encodeURIComponent(currentUser.branch)}`;
-      }
-      const res = await axios.get(url);
+      const res = await axios.get(`${API_BASE}?query=${encodeURIComponent(query)}`);
       const fetchedBills = res.data || [];
       setBills(fetchedBills);
       setIsOnline(true);
@@ -413,26 +361,21 @@ function AppContent() {
       setIsOnline(false);
       return [];
     }
-  }, [currentUser]);
+  }, []);
 
-  const resetFormFields = useCallback((currentBills = accessibleBills) => {
+  const resetFormFields = useCallback((currentBills = bills) => {
     setActiveBillId(null);
     setIsEditing(false);
     const nextBillNo = getNextSequentialBillNo(currentBills);
-    const assignedBranch = currentUser?.role === 'admin' 
-      ? (formData.branch || 'Optics India') 
-      : (currentUser?.branch || 'Optics India');
-
     setFormData({
       ...defaultFormState,
       billNo: nextBillNo,
-      branch: assignedBranch,
       customer: {
         ...defaultFormState.customer,
         gender: ''
       }
     });
-  }, [accessibleBills, currentUser, formData.branch]);
+  }, [bills]);
 
   useEffect(() => {
     let isMounted = true;
@@ -442,16 +385,15 @@ function AppContent() {
       const nextNo = getNextSequentialBillNo(fetched);
       setFormData(prev => ({
         ...prev,
-        billNo: prev.billNo ? formatBillNo(prev.billNo) : nextNo,
-        branch: currentUser?.role === 'admin' ? (prev.branch || 'Optics India') : (currentUser?.branch || 'Optics India')
+        billNo: prev.billNo ? formatBillNo(prev.billNo) : nextNo
       }));
     };
     initBills();
     return () => { isMounted = false; };
-  }, [fetchBills, currentUser]);
+  }, [fetchBills]);
 
   const handleNew = () => {
-    resetFormFields(accessibleBills);
+    resetFormFields(bills);
     showNotification('Form reset. Next continuous bill number assigned.', 'info');
   };
 
@@ -461,12 +403,9 @@ function AppContent() {
       return;
     }
 
-    let savedBillNo = formData.billNo ? formatBillNo(formData.billNo) : getNextSequentialBillNo(accessibleBills);
+    let savedBillNo = formData.billNo ? formatBillNo(formData.billNo) : getNextSequentialBillNo(bills);
     const customerName = formData.customer.name;
-    const assignedBranch = currentUser?.role === 'admin' 
-      ? (formData.branch || 'Optics India') 
-      : (currentUser?.branch || 'Optics India');
-    const savePayload = { ...formData, billNo: savedBillNo, branch: assignedBranch };
+    const savePayload = { ...formData, billNo: savedBillNo };
 
     try {
       if (isEditing && activeBillId) {
@@ -545,9 +484,7 @@ function AppContent() {
     if ((targetBill.deliveryStatus || 'Pending') !== 'Delivered') {
       setShowDeliveryModal(true);
     } else {
-      if (window.confirm(`Are you sure you want to move Order #${formatBillNo(targetBill.billNo)} back to Pending Delivery?`)) {
-        await handleDeliveryToggleById(activeBillId, 'Pending');
-      }
+      await handleDeliveryToggleById(activeBillId, 'Pending');
     }
   };
 
@@ -656,23 +593,13 @@ function AppContent() {
   };
 
   const handleSelectBill = (billRecord) => {
-    // Branch boundary security: Non-admin staff cannot open or view records from other branches
-    if (currentUser && currentUser.role !== 'admin') {
-      const uBranch = (currentUser.branch || 'Optics India').toLowerCase();
-      const bBranch = (billRecord.branch || 'Optics India').toLowerCase();
-      if (bBranch !== uBranch) {
-        showNotification(`Access denied: Order #${formatBillNo(billRecord.billNo)} belongs to branch "${billRecord.branch || 'Optics India'}". You are only authorized to view ${currentUser.branch || 'Optics India'} records.`, 'error');
-        return;
-      }
-    }
-
     setActiveBillId(billRecord._id || billRecord.billNo);
     setIsEditing(false);
 
     setFormData({
       ...defaultFormState,
       ...billRecord,
-      branch: billRecord.branch || (currentUser?.role === 'admin' ? 'Optics India' : (currentUser?.branch || 'Optics India')),
+      branch: billRecord.branch || 'Optics India',
       billNo: formatBillNo(billRecord.billNo),
       date: billRecord.date ? billRecord.date.substring(0, 10) : new Date().toISOString().substring(0, 10),
       deliveryDate: billRecord.deliveryDate ? billRecord.deliveryDate.substring(0, 10) : new Date().toISOString().substring(0, 10),
@@ -693,9 +620,9 @@ function AppContent() {
         ...defaultFormState.frame,
         ...(billRecord.frame || {})
       },
-      totalAmount: billRecord.totalAmount !== undefined && billRecord.totalAmount !== null ? billRecord.totalAmount : 0,
+      totalAmount: billRecord.totalAmount || 1500,
       discountAmount: billRecord.discountAmount || 0,
-      netAmount: billRecord.netAmount !== undefined && billRecord.netAmount !== null ? billRecord.netAmount : 0,
+      netAmount: billRecord.netAmount || 1500,
       advanceAmount: billRecord.advanceAmount || 0,
       balanceAmount: billRecord.balanceAmount || 0
     });
@@ -706,8 +633,7 @@ function AppContent() {
     const q = searchQuery.trim().toLowerCase();
     const cleanNum = q.replace(/^0+/, '');
 
-    // Non-admin search is strictly scoped to accessibleBills (their own branch only)
-    return accessibleBills.filter(b => {
+    return bills.filter(b => {
       const nameMatch = b.customer?.name && b.customer.name.toLowerCase().includes(q);
       const mrdNo = (b.customer?.mrdNo || '').toLowerCase().trim();
       const cleanMrd = mrdNo.replace(/^0+/, '');
@@ -719,21 +645,20 @@ function AppContent() {
 
       return nameMatch || mrdMatch || billNoMatch || phoneMatch;
     });
-  }, [accessibleBills, searchQuery]);
+  }, [bills, searchQuery]);
 
-  // Dedicated /login & /optics-admin Routes & Authentication Guard
-  const isAuthRoute = currentView === 'login' || currentView === 'optics-admin';
+  // Public Landing Page at root "/"
+  if (isLandingRoute) {
+    return <LandingApp />;
+  }
 
-  if (isAuthRoute || !currentUser) {
-    if (!currentUser && !isAuthRoute) {
+  // Dedicated /login Route & Authentication Guard
+  if (currentView === 'login' || !currentUser) {
+    if (!currentUser && currentView !== 'login') {
       return <Navigate to="/login" replace />;
     }
 
-    if (currentUser && currentUser.role === 'admin' && isAuthRoute) {
-      return <Navigate to="/dashboard" replace />;
-    }
-
-    if (currentUser && currentUser.role === 'salesperson' && currentView === 'login') {
+    if (currentUser && currentView === 'login') {
       return <Navigate to="/dashboard" replace />;
     }
 
@@ -742,7 +667,6 @@ function AppContent() {
         onLoginSuccess={handleLoginSuccess}
         registeredStaff={registeredStaff}
         isDarkMode={isDarkMode}
-        isAdminPortal={currentView === 'optics-admin'}
       />
     );
   }
@@ -767,7 +691,7 @@ function AppContent() {
       <Sidebar 
         currentView={currentView}
         setCurrentView={(view) => navigate(`/${view}`)}
-        bills={accessibleBills}
+        bills={bills}
         isDarkMode={isDarkMode}
         setIsDarkMode={setIsDarkMode}
         isMobileOpen={isMobileOpen}
@@ -791,8 +715,6 @@ function AppContent() {
           <Suspense fallback={<PageLoadingFallback />}>
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/login" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/optics-admin" element={<Navigate to="/dashboard" replace />} />
               <Route 
                 path="/billing" 
                 element={
@@ -806,10 +728,9 @@ function AppContent() {
                         isDarkMode={isDarkMode}
                         onToggleSearch={handleToggleSearch}
                         isSearchPanelOpen={isSearchPanelOpen}
-                        userRole={userRole}
-                        userBranch={userBranch}
-                        bills={accessibleBills}
-                        branches={userRole === 'admin' ? branches : [userBranch]}
+                        userRole={currentUser?.role || 'admin'}
+                        bills={bills}
+                        branches={branches}
                       />
                     </div>
 
@@ -836,11 +757,10 @@ function AppContent() {
                 element={
                   <main className="flex-1 w-full">
                     <DashboardPage 
-                      bills={accessibleBills}
-                      branches={userRole === 'admin' ? branches : [userBranch]}
+                      bills={bills}
+                      branches={branches}
                       isDarkMode={isDarkMode}
-                      userRole={userRole}
-                      userBranch={userBranch}
+                      userRole={currentUser?.role}
                       onNavigateToReminders={() => navigate('/reminders')}
                       onNavigateToBilling={() => navigate('/billing')}
                       onSelectBill={(b) => {
@@ -857,10 +777,8 @@ function AppContent() {
                 element={
                   <main className="flex-1 w-full">
                     <RemindersPage 
-                      bills={accessibleBills}
+                      bills={bills}
                       isDarkMode={isDarkMode}
-                      userRole={userRole}
-                      userBranch={userBranch}
                       onToggleStatus={handleDeliveryToggleById}
                       onSendSMS={handleSendSMS}
                       onToggleSMS={handleToggleSMS}
@@ -874,11 +792,9 @@ function AppContent() {
                 element={
                   <main className="flex-1 w-full p-4.5 max-w-[1920px] mx-auto">
                     <FollowUpPage 
-                      bills={accessibleBills}
-                      branches={userRole === 'admin' ? branches : [userBranch]}
+                      bills={bills}
+                      branches={branches}
                       isDarkMode={isDarkMode}
-                      userRole={userRole}
-                      userBranch={userBranch}
                       onUpdateBillStatus={handleUpdateFollowUpStatus}
                     />
                   </main>
@@ -891,7 +807,7 @@ function AppContent() {
                 element={
                   <main className="flex-1 w-full p-4.5 max-w-[1920px] mx-auto">
                     <WalletPage 
-                      bills={accessibleBills}
+                      bills={bills}
                       isDarkMode={isDarkMode}
                     />
                   </main>

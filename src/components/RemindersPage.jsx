@@ -13,9 +13,7 @@ import {
   Table as TableIcon,
   MessageSquare,
   CalendarCheck2,
-  CalendarDays,
-  RotateCcw,
-  X
+  CalendarDays
 } from 'lucide-react';
 import DeliveryModal from './DeliveryModal';
 import { formatBillNo } from '../utils/billNumber';
@@ -29,7 +27,6 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
   const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
   const [selectedBillForDelivery, setSelectedBillForDelivery] = useState(null);
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
-  const [billToRevert, setBillToRevert] = useState(null); // Bill awaiting confirmation to revert back to Pending Delivery
 
   // Use local calendar date (YYYY-MM-DD) to align with date pickers and current time
   const todayStr = useMemo(() => {
@@ -395,16 +392,11 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
                             isDarkMode ? 'hover:bg-[#0B2D5B]/20' : 'hover:bg-[#0B2D5B]/5'
                           }`}
                         >
-                          {/* Bill # & Branch */}
+                          {/* Bill # */}
                           <td className="p-3 border-r border-slate-400/20 text-center">
                             <span className="px-2.5 py-1 rounded-xl bg-[#0B2D5B]/15 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] font-mono font-black text-xs">
                               #{formatBillNo(bill.billNo)}
                             </span>
-                            <div className="mt-1">
-                              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 inline-block">
-                                {bill.branch || 'Optics India'}
-                              </span>
-                            </div>
                           </td>
 
                           {/* Customer Name, Phone, Age/Gender */}
@@ -431,44 +423,23 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
 
                           {/* Lens Specs */}
                           <td className="p-3 border-r border-slate-400/20 font-sans">
-                            {bill.lens?.type || bill.lens?.brand || bill.lens?.coating ? (
-                              <>
-                                {bill.lens?.type && (
-                                  <div className="font-bold text-blue-800 dark:text-sky-400">{bill.lens.type}</div>
-                                )}
-                                {(bill.lens?.brand || bill.lens?.coating) && (
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                                    {bill.lens?.brand || ''}
-                                    {bill.lens?.coating ? ` (${bill.lens.coating})` : ''}
-                                  </div>
-                                )}
-                                {bill.lens?.warranty && (
-                                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">W: {bill.lens.warranty}</div>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-slate-400 dark:text-slate-500 italic text-xs">-</span>
+                            <div className="font-bold text-blue-800 dark:text-sky-400">{bill.lens?.type || 'Single Vision'}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+                              {bill.lens?.brand || 'Essilor'} ({bill.lens?.coating || 'HMC'})
+                            </div>
+                            {bill.lens?.warranty && (
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">W: {bill.lens.warranty}</div>
                             )}
                           </td>
 
                           {/* Frame Specs */}
                           <td className="p-3 border-r border-slate-400/20 font-sans">
-                            {bill.frame?.brand || bill.frame?.type ? (
-                              <>
-                                {bill.frame?.brand && (
-                                  <div className="font-bold text-blue-800 dark:text-sky-400">{bill.frame.brand}</div>
-                                )}
-                                {bill.frame?.type && (
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                                    {bill.frame.type}
-                                  </div>
-                                )}
-                                {bill.frame?.warranty && (
-                                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">W: {bill.frame.warranty}</div>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-slate-400 dark:text-slate-500 italic text-xs">-</span>
+                            <div className="font-bold text-blue-800 dark:text-sky-400">{bill.frame?.brand || 'Titan'}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+                              {bill.frame?.type || 'Full frame'}
+                            </div>
+                            {bill.frame?.warranty && (
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">W: {bill.frame.warranty}</div>
                             )}
                           </td>
 
@@ -513,16 +484,13 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
                                   <span>Deliver {Number(bill.balanceAmount || 0) > 0 ? `(₹${Number(bill.balanceAmount).toLocaleString('en-IN')})` : ''}</span>
                                 </button>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setBillToRevert(bill)}
-                                  className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-amber-500/20 border border-emerald-500/30 hover:border-amber-500/50 text-emerald-800 dark:text-emerald-400 hover:text-amber-700 dark:hover:text-amber-300 font-extrabold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 group"
-                                  title="Click to move this order back to Pending Delivery"
+                                <span
+                                  className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-400 font-extrabold text-xs shadow-xs flex items-center gap-1.5 select-none"
+                                  title="Order already delivered and completed (cannot submit again)"
                                 >
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 group-hover:hidden" />
-                                  <RotateCcw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 hidden group-hover:inline animate-spin-reverse" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                   <span>Delivered</span>
-                                </button>
+                                </span>
                               )}
 
                               {/* 2) Explicit Mark as Sent Toggle Button */}
@@ -597,12 +565,9 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
                     <div>
                       {/* Top Row: Bill # & Status Pills */}
                       <div className="flex items-center justify-between gap-2 mb-3 pt-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-1.5">
                           <span className="px-3 py-1 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-700 dark:text-sky-400 font-mono font-black text-xs">
                             #{formatBillNo(bill.billNo)}
-                          </span>
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                            {bill.branch || 'Optics India'}
                           </span>
                           {bill.smsSent && (
                             <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-400 font-extrabold text-[10px] flex items-center gap-1">
@@ -668,18 +633,14 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
                           <div className="flex justify-between items-center text-slate-500 dark:text-slate-400 font-medium">
                             <span>Lens Specs:</span>
                             <span className="font-bold text-blue-900 dark:text-sky-400">
-                              {bill.lens?.type || bill.lens?.brand || bill.lens?.coating
-                                ? [bill.lens?.type, bill.lens?.brand, bill.lens?.coating ? `(${bill.lens.coating})` : ''].filter(Boolean).join(' ')
-                                : '-'}
+                              {bill.lens?.type || 'Single Vision'} ({bill.lens?.brand || 'Essilor'} {bill.lens?.coating || 'HMC'})
                             </span>
                           </div>
 
                           <div className="flex justify-between items-center text-slate-500 dark:text-slate-400 font-medium">
                             <span>Frame Specs:</span>
                             <span className="font-bold text-blue-900 dark:text-sky-400">
-                              {bill.frame?.brand || bill.frame?.type
-                                ? [bill.frame?.brand, bill.frame?.type ? `(${bill.frame.type})` : ''].filter(Boolean).join(' ')
-                                : '-'}
+                              {bill.frame?.brand || 'Titan'} ({bill.frame?.type || 'Full frame'})
                             </span>
                           </div>
 
@@ -732,16 +693,13 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
                           <span>Deliver {Number(bill.balanceAmount || 0) > 0 ? `(Bal: ₹${Number(bill.balanceAmount).toLocaleString('en-IN')})` : ''}</span>
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setBillToRevert(bill)}
-                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-amber-500/20 border border-emerald-500/30 hover:border-amber-500/50 text-emerald-800 dark:text-emerald-400 hover:text-amber-700 dark:hover:text-amber-300 font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 group"
-                          title="Click to move this order back to Pending Delivery"
+                        <div
+                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-400 font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 select-none"
+                          title="Order already delivered and completed (cannot submit again)"
                         >
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:hidden" />
-                          <RotateCcw className="w-4 h-4 text-amber-600 dark:text-amber-400 hidden group-hover:inline animate-spin-reverse" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           <span>Delivered</span>
-                        </button>
+                        </div>
                       )}
 
                       {/* Explicit Mark Sent Button */}
@@ -798,118 +756,6 @@ export default function RemindersPage({ bills = [], isDarkMode, onToggleStatus, 
         }}
         isDarkMode={isDarkMode}
       />
-
-      {/* Revert to Pending Confirmation Modal Popup */}
-      {billToRevert && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`max-w-md w-full rounded-3xl p-6 shadow-2xl border ${
-            isDarkMode 
-              ? 'bg-[#061833]/95 border-[#0B2D5B] text-slate-100 shadow-[#030d1e]/80' 
-              : 'bg-white border-[#0B2D5B]/20 text-slate-900 shadow-xl'
-          } space-y-5 animate-in zoom-in-95 duration-200`}>
-            
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-400/20">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center shrink-0">
-                  <RotateCcw className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100">
-                    Move to Pending Delivery?
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                    Order Status Confirmation
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBillToRevert(null)}
-                className="p-1.5 rounded-xl hover:bg-slate-500/10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Order Details Card */}
-            <div className={`p-3.5 rounded-2xl border text-xs space-y-2 ${
-              isDarkMode ? 'bg-[#0B2D5B]/20 border-[#0B2D5B]/40' : 'bg-slate-50 border-slate-200'
-            }`}>
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-500">Bill Number:</span>
-                <span className="font-mono font-black text-blue-700 dark:text-sky-400 text-sm">
-                  #{formatBillNo(billToRevert.billNo)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-500">Customer:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {billToRevert.customer?.name || 'Customer'}
-                </span>
-              </div>
-              {billToRevert.customer?.phone && (
-                <div className="flex items-center justify-between font-mono">
-                  <span className="font-bold text-slate-500">Phone:</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
-                    {billToRevert.customer.phone}
-                  </span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-500">Branch:</span>
-                <span className="font-semibold text-amber-600 dark:text-[#D4AF37]">
-                  {billToRevert.branch || 'Optics India'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pt-1 border-t border-slate-400/20">
-                <span className="font-bold text-slate-500">Status Change:</span>
-                <div className="flex items-center gap-1.5 font-bold text-xs">
-                  <span className="text-emerald-600 dark:text-emerald-400">Delivered</span>
-                  <span className="text-slate-400">➔</span>
-                  <span className="text-amber-500 font-extrabold">Pending Delivery</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Prompt explanation */}
-            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-              Are you sure you want to move <strong>Order #{formatBillNo(billToRevert.billNo)}</strong> back to <strong>Pending Delivery</strong>? It will return to the active pending queue.
-            </p>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setBillToRevert(null)}
-                className={`flex-1 py-2.5 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                  isDarkMode 
-                    ? 'border-slate-700 hover:bg-slate-800 text-slate-300' 
-                    : 'border-slate-300 hover:bg-slate-100 text-slate-700'
-                }`}
-              >
-                No, Keep Delivered
-              </button>
-              
-              <button
-                type="button"
-                onClick={() => {
-                  const targetId = billToRevert._id || billToRevert.billNo;
-                  if (onToggleStatus) {
-                    onToggleStatus(targetId, 'Pending');
-                  }
-                  setBillToRevert(null);
-                }}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Yes, Move to Pending</span>
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -5,18 +5,7 @@ import { CATALOG_API, CUSTOMERS_API } from '../config/api';
 import { calculateCustomerWallet } from '../utils/wallet';
 import { formatBillNo } from '../utils/billNumber';
 
-export default function CustomerPrescriptionForm({ 
-  formData, 
-  setFormData, 
-  isEditing, 
-  isDarkMode, 
-  onToggleSearch, 
-  isSearchPanelOpen, 
-  userRole = 'admin', 
-  userBranch = 'Optics India',
-  bills = [], 
-  branches = ['Optics India', 'Ayncare'] 
-}) {
+export default function CustomerPrescriptionForm({ formData, setFormData, isEditing, isDarkMode, onToggleSearch, isSearchPanelOpen, userRole = 'admin', bills = [], branches = ['Optics India', 'Ayncare'] }) {
   const [customOrderTakenOptions, setCustomOrderTakenOptions] = useState([]);
   const [customPrescribedByOptions, setCustomPrescribedByOptions] = useState([]);
   const [customRiOptions, setCustomRiOptions] = useState([]);
@@ -28,16 +17,6 @@ export default function CustomerPrescriptionForm({
   const [isReferralApplied, setIsReferralApplied] = useState(false);
   const [isCashbackApplied, setIsCashbackApplied] = useState(false);
   const [isSearchingReferrer, setIsSearchingReferrer] = useState(false);
-
-  // Enforce branch for non-admin employees (salespersons strictly restricted to their assigned branch)
-  useEffect(() => {
-    if (userRole !== 'admin') {
-      const targetBranch = userBranch || 'Optics India';
-      if (formData.branch !== targetBranch) {
-        setFormData(prev => ({ ...prev, branch: targetBranch }));
-      }
-    }
-  }, [userRole, userBranch, formData.branch, setFormData]);
 
   // Sync cashback toggle when loading an existing bill or starting a new bill
   useEffect(() => {
@@ -378,38 +357,26 @@ export default function CustomerPrescriptionForm({
               />
             </div>
 
-            {/* Branch Selector: Admin Dropdown / Staff Assigned Branch Badge */}
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border ${isDarkMode ? 'bg-slate-950/60 border-slate-800 text-slate-300' : 'bg-white/80 border-slate-200 text-slate-700'}`}>
+            {/* Branch Selector */}
+            <div className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border ${isDarkMode ? 'bg-slate-950/60 border-slate-800 text-slate-300' : 'bg-white/80 border-slate-200 text-slate-700'}`}>
               <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D4AF37]" />
               <span className="font-bold text-[10px] sm:text-xs">Branch:</span>
-              {userRole === 'admin' ? (
-                <select 
-                  value={formData.branch || 'Optics India'}
-                  onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
-                  className="bg-transparent font-bold focus:outline-none text-[10px] sm:text-xs cursor-pointer text-[#0B2D5B] dark:text-[#D4AF37]"
-                  title="Admin: Switch Store Branch"
-                >
-                  {branches.map(b => (
-                    <option 
-                      key={b} 
-                      value={b} 
-                      className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
-                      style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
-                    >
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="flex items-center gap-1" title={`Branch restricted to: ${userBranch || formData.branch || 'Optics India'}`}>
-                  <span className="font-bold text-[10px] sm:text-xs text-[#0B2D5B] dark:text-[#D4AF37]">
-                    {userBranch || formData.branch || 'Optics India'}
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#0B2D5B]/10 dark:bg-white/10 text-slate-500 font-semibold uppercase tracking-wider">
-                    Assigned
-                  </span>
-                </div>
-              )}
+              <select 
+                value={formData.branch || 'Optics India'}
+                onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                className="bg-transparent font-bold focus:outline-none text-[10px] sm:text-xs cursor-pointer text-[#0B2D5B] dark:text-[#D4AF37]"
+              >
+                {branches.map(b => (
+                  <option 
+                    key={b} 
+                    value={b} 
+                    className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                    style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+                  >
+                    {b}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

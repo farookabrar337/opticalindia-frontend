@@ -150,17 +150,13 @@ export default function ReportsPage({
       else if (mode === 'ONLINE') onlineTotal += net;
       else if (mode === 'BANK_TRANSFER') bankTotal += net;
 
-      // Lens counts (only if specified)
-      if (bill.lens?.type && bill.lens.type.trim()) {
-        const lType = bill.lens.type.trim();
-        lensTypeCounts[lType] = (lensTypeCounts[lType] || 0) + (Number(bill.lens?.qty) || 1);
-      }
+      // Lens counts
+      const lType = bill.lens?.type || 'Standard SV';
+      lensTypeCounts[lType] = (lensTypeCounts[lType] || 0) + (Number(bill.lens?.qty) || 1);
 
-      // Frame brand counts (only if specified)
-      if (bill.frame?.brand && bill.frame.brand.trim()) {
-        const fBrand = bill.frame.brand.trim();
-        frameBrandCounts[fBrand] = (frameBrandCounts[fBrand] || 0) + (Number(bill.frame?.qty) || 1);
-      }
+      // Frame brand counts
+      const fBrand = bill.frame?.brand || 'Generic Frame';
+      frameBrandCounts[fBrand] = (frameBrandCounts[fBrand] || 0) + (Number(bill.frame?.qty) || 1);
     });
 
     // Formula requested: Gross sales = total sale + delivery amount

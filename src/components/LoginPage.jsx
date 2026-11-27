@@ -1,30 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ShieldCheck, UserCheck, Phone, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import logoImg from '../assets/logo.jpeg';
 
-export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDarkMode, isAdminPortal = false }) {
-  const navigate = useNavigate();
-  const [role, setRole] = useState(isAdminPortal ? 'admin' : 'salesperson'); // 'salesperson' | 'admin'
+export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDarkMode }) {
+  const [role, setRole] = useState('salesperson'); // 'salesperson' | 'admin'
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Keep role in sync with portal mode
-  useEffect(() => {
-    if (isAdminPortal) {
-      setRole('admin');
-    } else {
-      setRole('salesperson');
-    }
-    setErrorMsg('');
-  }, [isAdminPortal]);
-
-  // Default hardcoded admin (Store Phone) & sample salespersons
-  const DEFAULT_ADMIN = { phone: '7339334042', pin: '1234', name: 'Admin (Optics India)', role: 'admin', branch: 'All' };
-  const DEFAULT_SALESPERSON = { phone: '9123456789', pin: '1111', name: 'Sales Executive (Optics India)', role: 'salesperson', branch: 'Optics India' };
-  const DEFAULT_SALESPERSON_AYNCARE = { phone: '9876543210', pin: '2222', name: 'Sales Executive (Ayncare)', role: 'salesperson', branch: 'Ayncare' };
+  // Default hardcoded admin (Store Phone) & sample salesperson
+  const DEFAULT_ADMIN = { phone: '7339334042', pin: '1234', name: 'Admin (Optics India)', role: 'admin' };
+  const DEFAULT_SALESPERSON = { phone: '9123456789', pin: '1111', name: 'Sales Executive', role: 'salesperson' };
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -41,16 +28,8 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
       return;
     }
 
-    const effectiveRole = isAdminPortal ? 'admin' : role;
-
-    // Prevent Admin credentials from being used on the Salesperson /login portal
-    if (!isAdminPortal && (cleanedPhone === DEFAULT_ADMIN.phone || registeredStaff.some(s => s.role === 'admin' && s.phone === cleanedPhone))) {
-      setErrorMsg('Access restricted. Please use your designated administrator portal.');
-      return;
-    }
-
     // Admin Authentication Check
-    if (effectiveRole === 'admin') {
+    if (role === 'admin') {
       if (cleanedPhone === DEFAULT_ADMIN.phone && pin === DEFAULT_ADMIN.pin) {
         onLoginSuccess(DEFAULT_ADMIN);
         return;
@@ -58,10 +37,7 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
       // Check if user is registered as admin staff
       const foundAdmin = registeredStaff.find(s => s.role === 'admin' && s.phone === cleanedPhone && s.pin === pin);
       if (foundAdmin) {
-        onLoginSuccess({
-          ...foundAdmin,
-          branch: foundAdmin.branch || 'All'
-        });
+        onLoginSuccess(foundAdmin);
         return;
       }
       setErrorMsg('Invalid Admin Phone Number or PIN. Default: 7339334042 / 1234');
@@ -69,23 +45,15 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
     }
 
     // Salesperson Authentication Check
-    if (effectiveRole === 'salesperson') {
+    if (role === 'salesperson') {
       if (cleanedPhone === DEFAULT_SALESPERSON.phone && pin === DEFAULT_SALESPERSON.pin) {
         onLoginSuccess(DEFAULT_SALESPERSON);
         return;
       }
 
-      if (cleanedPhone === DEFAULT_SALESPERSON_AYNCARE.phone && pin === DEFAULT_SALESPERSON_AYNCARE.pin) {
-        onLoginSuccess(DEFAULT_SALESPERSON_AYNCARE);
-        return;
-      }
-
       const foundStaff = registeredStaff.find(s => s.phone === cleanedPhone && s.pin === pin);
       if (foundStaff) {
-        onLoginSuccess({
-          ...foundStaff,
-          branch: (foundStaff.branch || 'Optics India').trim()
-        });
+        onLoginSuccess(foundStaff);
         return;
       }
 
@@ -100,10 +68,6 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
       setRole('admin');
       setPhone('7339334042');
       setPin('1234');
-    } else if (demoType === 'salesperson_ayncare') {
-      setRole('salesperson');
-      setPhone('9876543210');
-      setPin('2222');
     } else {
       setRole('salesperson');
       setPhone('9123456789');
@@ -136,41 +100,39 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
             <span className={isDarkMode ? 'text-slate-100' : 'text-[#0B2D5B]'}>Optics</span>
             <span className="text-[#D4AF37] font-extrabold tracking-wide">India</span>
           </h1>
-
-          {isAdminPortal ? (
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#D4AF37] text-[11px] font-extrabold uppercase tracking-widest shadow-sm">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span>Executive Admin Portal</span>
-              </div>
-              <p className="text-xs font-semibold opacity-70 flex items-center justify-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" /> Enterprise Store Control & Multi-Branch Access
-              </p>
-            </div>
-          ) : (
-            <p className="text-xs font-semibold opacity-70 flex items-center justify-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" /> POS & Inventory Management System
-            </p>
-          )}
+          <p className="text-xs font-semibold opacity-70 flex items-center justify-center gap-1">
+            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" /> POS & Inventory Management System
+          </p>
         </div>
 
-        {/* Role Banner (Only on Salesperson Portal) */}
-        {!isAdminPortal && (
-          <div className="py-2.5 px-4 rounded-2xl bg-[#0B2D5B]/10 dark:bg-[#061833] border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 flex items-center justify-between font-bold text-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#D4AF37]/20 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 flex items-center justify-center shrink-0">
-                <UserCheck className="w-4 h-4 text-[#0B2D5B] dark:text-[#D4AF37]" />
-              </div>
-              <div className="text-left">
-                <div className="font-extrabold text-[#0B2D5B] dark:text-white text-[12px] tracking-tight">Salesperson Portal</div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Branch Sales Staff & POS Billing</div>
-              </div>
-            </div>
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#0B2D5B]/15 dark:bg-[#D4AF37]/20 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/40 text-[#0B2D5B] dark:text-[#D4AF37] font-black uppercase tracking-wider shrink-0">
-              STAFF ACCESS
-            </span>
-          </div>
-        )}
+        {/* Role Selection Tabs */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0B2D5B]/10 dark:bg-[#061833] border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => { setRole('salesperson'); setErrorMsg(''); }}
+            className={`py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              role === 'salesperson'
+                ? 'bg-[#0B2D5B] text-[#D4AF37] border border-[#D4AF37]/40 shadow-md'
+                : 'text-slate-500 dark:text-slate-400 hover:text-[#0B2D5B] dark:hover:text-[#D4AF37] hover:bg-[#0B2D5B]/10'
+            }`}
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>Salesperson</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setRole('admin'); setErrorMsg(''); }}
+            className={`py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              role === 'admin'
+                ? 'bg-[#0B2D5B] text-[#D4AF37] border border-[#D4AF37]/40 shadow-md'
+                : 'text-slate-500 dark:text-slate-400 hover:text-[#0B2D5B] dark:hover:text-[#D4AF37] hover:bg-[#0B2D5B]/10'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Admin</span>
+          </button>
+        </div>
 
         {/* Error Alert */}
         {errorMsg && (
@@ -184,14 +146,14 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
           {/* Phone Number Input */}
           <div className="space-y-1.5">
             <label className="block opacity-80 font-bold">
-              {isAdminPortal || role === 'admin' ? 'Admin Phone Number (Login ID):' : 'Salesperson Phone Number:'}
+              {role === 'admin' ? 'Admin Phone Number:' : 'Salesperson Phone Number:'}
             </label>
             <div className="relative">
               <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#D4AF37]" />
               <input
                 type="text"
                 maxLength={10}
-                placeholder={isAdminPortal ? "10-digit admin mobile (e.g. 7339334042)" : "10-digit mobile number"}
+                placeholder="10-digit mobile number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                 className={`w-full rounded-2xl pl-10 pr-4 py-2.5 font-mono font-bold ${inputClass}`}
@@ -227,64 +189,32 @@ export default function LoginPage({ onLoginSuccess, registeredStaff = [], isDark
             type="submit"
             className="w-full py-3 rounded-2xl text-[#061833] font-black text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 bg-gradient-to-r from-[#D4AF37] via-[#E5C358] to-[#B89025] hover:from-[#E5C358] hover:to-[#D4AF37] shadow-[#D4AF37]/30 ring-1 ring-amber-200/50"
           >
-            <span>Sign In as {isAdminPortal || role === 'admin' ? 'Administrator' : 'Salesperson'}</span>
+            <span>Sign In as {role === 'admin' ? 'Admin' : 'Salesperson'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        {/* Quick Action - Credentials Badge for Admin */}
-        {isAdminPortal && (
-          <div className="pt-2 border-t border-slate-400/20 text-center space-y-2">
-            <p className="text-[11px] opacity-60 font-semibold">Quick Action:</p>
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('admin')}
-                className="px-3.5 py-1.5 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] hover:bg-[#0B2D5B]/20 dark:hover:bg-[#D4AF37]/20 text-xs font-bold transition-all cursor-pointer shadow-sm flex items-center gap-1.5"
-              >
-                <span>👑 Admin (All Branches)</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Demo Quick-Fill Buttons (Only on Salesperson Login) */}
-        {!isAdminPortal && (
-          <div className="pt-2 border-t border-slate-400/20 text-center space-y-2">
-            <p className="text-[11px] opacity-60 font-semibold">Quick Demo Login Shortcuts:</p>
-            <div className="flex flex-wrap gap-2.5 justify-center">
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('salesperson')}
-                className="px-3 py-1.5 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] hover:bg-[#0B2D5B]/20 text-xs font-bold transition-all cursor-pointer shadow-sm"
-              >
-                👤 Sales: Optics India
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('salesperson_ayncare')}
-                className="px-3 py-1.5 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] hover:bg-[#0B2D5B]/20 text-xs font-bold transition-all cursor-pointer shadow-sm"
-              >
-                👤 Sales: Ayncare
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Admin Portal Switcher (Only visible on the /optics-admin portal) */}
-        {isAdminPortal && (
-          <div className="pt-2 border-t border-slate-400/20 text-center">
+        {/* Demo Quick-Fill Buttons */}
+        <div className="pt-2 border-t border-slate-400/20 text-center space-y-2">
+          <p className="text-[11px] opacity-60 font-semibold">Quick Demo Login Shortcuts:</p>
+          <div className="flex gap-2 justify-center">
             <button
               type="button"
-              onClick={() => navigate('/login')}
-              className="text-xs font-semibold text-slate-500 hover:text-[#0B2D5B] dark:text-slate-400 dark:hover:text-[#D4AF37] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => fillDemoCredentials('admin')}
+              className="px-3 py-1 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] hover:bg-[#0B2D5B]/20 text-[11px] font-bold transition-all cursor-pointer"
             >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>← Switch to Staff / Salesperson Login</span>
+              👑 Admin (+91 733 933 4042)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fillDemoCredentials('salesperson')}
+              className="px-3 py-1 rounded-xl bg-[#0B2D5B]/10 dark:bg-[#0B2D5B]/50 border border-[#0B2D5B]/20 dark:border-[#D4AF37]/30 text-[#0B2D5B] dark:text-[#D4AF37] hover:bg-[#0B2D5B]/20 text-[11px] font-bold transition-all cursor-pointer"
+            >
+              👤 Salesperson Demo
             </button>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

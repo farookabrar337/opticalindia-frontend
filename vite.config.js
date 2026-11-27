@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath, URL } from 'node:url'
 
 // Optics India POS v2.0 - Vite Configuration
 export default defineConfig({
@@ -8,7 +9,13 @@ export default defineConfig({
     react(),
     tailwindcss()
   ],
-  base: "/",
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@assets': fileURLToPath(new URL('./public/assets', import.meta.url))
+    }
+  },
+  base: "/optical-frontend/",
   build: {
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
