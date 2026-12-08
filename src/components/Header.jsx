@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Phone, Sun, Moon, Menu, LogOut, ShieldCheck, UserCheck } from 'lucide-react';
+import { Clock, Phone, Sun, Moon, Menu, LogOut, ShieldCheck, UserCheck, Building2 } from 'lucide-react';
 import logoImg from '../assets/logo.jpeg';
 
 export default function Header({ isOnline, isDarkMode, setIsDarkMode, onToggleMobileMenu, currentUser, onLogout }) {
@@ -88,13 +88,18 @@ export default function Header({ isOnline, isDarkMode, setIsDarkMode, onToggleMo
 
           {/* Active Logged In User Badge */}
           {currentUser && (
-            <div className={`hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${
+            <div className={`hidden md:flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-bold ${
               isDarkMode 
                 ? 'bg-[#0B2D5B]/50 border-[#D4AF37]/40 text-[#D4AF37]' 
                 : 'bg-[#0B2D5B]/10 border-[#0B2D5B]/20 text-[#0B2D5B]'
             }`}>
               {currentUser.role === 'admin' ? <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" /> : <UserCheck className="w-3.5 h-3.5 text-[#D4AF37]" />}
               <span>{currentUser.role === 'admin' ? 'Admin' : 'Sales'}: <strong>{currentUser.phone}</strong></span>
+              <span className="opacity-40">•</span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
+                <Building2 className="w-3 h-3 text-[#D4AF37]" />
+                {currentUser.role === 'admin' ? 'All Branches' : (currentUser.branch || 'Optics India')}
+              </span>
             </div>
           )}
 

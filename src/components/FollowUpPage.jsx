@@ -83,22 +83,29 @@ export default function FollowUpPage({
   bills = [], 
   branches = ['Optics India', 'Ayncare'],
   isDarkMode, 
+  userRole = 'admin',
+  userBranch = 'Optics India',
   onUpdateBillStatus 
 }) {
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'service' | 'feedback' | 'eyecheck'
   const [dateScope, setDateScope] = useState('today'); // 'today' | 'overdue' | 'upcoming' | 'all'
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'Pending' | 'Sent' | 'Contacted' | 'Completed'
-  const [selectedBranch, setSelectedBranch] = useState('all');
+  const [selectedBranch, setSelectedBranch] = useState(userRole === 'admin' ? 'all' : (userBranch || 'Optics India'));
   const [searchTerm, setSearchTerm] = useState('');
   const [localStatuses, setLocalStatuses] = useState({});
   const [localFollowUpDetails, setLocalFollowUpDetails] = useState({});
 
   // Filter bills by selected branch
   const branchFilteredBills = useMemo(() => {
-    if (!selectedBranch || selectedBranch === 'all') return bills;
-    const target = selectedBranch.toLowerCase();
-    return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
-  }, [bills, selectedBranch]);
+    if (userRole === 'admin') {
+      if (!selectedBranch || selectedBranch === 'all') return bills;
+      const target = selectedBranch.toLowerCase();
+      return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
+    } else {
+      const target = (userBranch || 'Optics India').toLowerCase();
+      return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
+    }
+  }, [bills, selectedBranch, userRole, userBranch]);
 
   // Enrich bills with calculated follow-up dates, due classification, and status
   const followUpItems = useMemo(() => {
@@ -549,43 +556,54 @@ export default function FollowUpPage({
           </div>
 
           <div className="flex items-center gap-2 text-xs flex-wrap">
-            {/* Branch Filter Selector */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Building2 className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <select
-                value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
-                className={`rounded-xl px-2.5 py-1.5 font-bold cursor-pointer transition-all ${
-                  selectedBranch !== 'all' 
-                    ? isDarkMode
-                      ? 'bg-[#0B2D5B] text-[#D4AF37] border border-[#D4AF37]/50 shadow-xs' 
-                      : 'bg-amber-50 text-[#0B2D5B] border border-[#D4AF37] shadow-xs ring-1 ring-[#D4AF37]/40'
-                    : inputClass
-                }`}
-                title="Filter follow-up customers by store branch"
-              >
-                <option 
-                  value="all" 
-                  className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
-                  style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+            {/* Branch Filter Selector: Admin Dropdown / Salesperson Assigned Branch Badge */}
+            {userRole === 'admin' ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Building2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <select
+                  value={selectedBranch}
+                  onChange={(e) => setSelectedBranch(e.target.value)}
+                  className={`rounded-xl px-2.5 py-1.5 font-bold cursor-pointer transition-all ${
+                    selectedBranch !== 'all' 
+                      ? isDarkMode
+                        ? 'bg-[#0B2D5B] text-[#D4AF37] border border-[#D4AF37]/50 shadow-xs' 
+                        : 'bg-amber-50 text-[#0B2D5B] border border-[#D4AF37] shadow-xs ring-1 ring-[#D4AF37]/40'
+                      : inputClass
+                  }`}
+                  title="Admin: Filter follow-up customers by store branch"
                 >
-                  All Branches ({bills.length})
-                </option>
-                {branches.map(b => {
-                  const count = bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === b.toLowerCase()).length;
-                  return (
-                    <option 
-                      key={b} 
-                      value={b} 
-                      className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
-                      style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
-                    >
-                      {b} ({count})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+                  <option 
+                    value="all" 
+                    className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                    style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+                  >
+                    All Branches ({bills.length})
+                  </option>
+                  {branches.map(b => {
+                    const count = bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === b.toLowerCase()).length;
+                    return (
+                      <option 
+                        key={b} 
+                        value={b} 
+                        className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                        style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+                      >
+                        {b} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            ) : (
+              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 ${
+                isDarkMode ? 'bg-[#0B2D5B]/40 border-[#D4AF37]/40 text-[#D4AF37]' : 'bg-amber-50 text-[#0B2D5B] border-[#D4AF37]/50'
+              }`} title={`Assigned Branch: ${userBranch} (Salesperson restricted to assigned branch)`}>
+                <Building2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Branch:</span>
+                <strong>{userBranch || 'Optics India'}</strong>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[#0B2D5B]/10 dark:bg-white/10 text-slate-500 font-semibold uppercase tracking-wider">Assigned</span>
+              </div>
+            )}
 
             <div className="flex items-center gap-1.5 shrink-0">
               <Filter className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -738,7 +756,7 @@ export default function FollowUpPage({
                     {/* Prescription & Order Summary */}
                     <div className="flex flex-wrap items-center gap-3 text-[11px] opacity-75 font-mono pt-1">
                       {item.lens?.type && (
-                        <span>Lens: <strong className="text-[#0B2D5B] dark:text-[#D4AF37]">{item.lens.type} ({item.lens.brand || 'Regular'})</strong></span>
+                        <span>Lens: <strong className="text-[#0B2D5B] dark:text-[#D4AF37]">{item.lens.type}{item.lens.brand ? ` (${item.lens.brand})` : ''}</strong></span>
                       )}
                       {item.frame?.brand && (
                         <span>Frame: <strong className="text-[#0B2D5B] dark:text-[#D4AF37]">{item.frame.brand}</strong></span>

@@ -168,24 +168,28 @@ export default function InvoicePrintModal({ bill, isDuplicate, onClose }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-300">
-                  {bill.lens && (bill.lens.price > 0 || bill.lens.type) && (
+                  {bill.lens && (Number(bill.lens.price) > 0 || bill.lens.type || bill.lens.brand) && (
                     <tr>
-                      <td className="p-1.5 border-r border-slate-300 font-bold text-sky-800">LENS - {bill.lens.type || 'Single Vision'}</td>
+                      <td className="p-1.5 border-r border-slate-300 font-bold text-sky-800">
+                        LENS{bill.lens.type ? ` - ${bill.lens.type}` : ''}
+                      </td>
                       <td className="p-1.5 border-r border-slate-300 uppercase text-slate-800">
-                        <span className="font-semibold">{bill.lens.brand || 'Essilor'}</span>
-                        <span className="text-slate-500 font-normal"> | Coating: {bill.lens.coating || 'HMC'}</span>
-                        <span className="text-slate-600 font-medium"> [W: {bill.lens.warranty || 'NIL'}]</span>
+                        {bill.lens.brand && <span className="font-semibold">{bill.lens.brand}</span>}
+                        {bill.lens.coating && <span className="text-slate-500 font-normal"> | Coating: {bill.lens.coating}</span>}
+                        {bill.lens.warranty && <span className="text-slate-600 font-medium"> [W: {bill.lens.warranty}]</span>}
                       </td>
                       <td className="p-1.5 border-r border-slate-300 text-center font-mono">{bill.lens.qty || 1}</td>
                       <td className="p-1.5 text-right font-mono font-bold">₹ {(Number(bill.lens.price) || 0) * (Number(bill.lens.qty) || 1)}</td>
                     </tr>
                   )}
-                  {bill.frame && (bill.frame.price > 0 || bill.frame.type) && (
+                  {bill.frame && (Number(bill.frame.price) > 0 || bill.frame.type || bill.frame.brand) && (
                     <tr>
-                      <td className="p-1.5 border-r border-slate-300 font-bold text-amber-800">FRAME - {bill.frame.type || 'Full frame'}</td>
+                      <td className="p-1.5 border-r border-slate-300 font-bold text-amber-800">
+                        FRAME{bill.frame.type ? ` - ${bill.frame.type}` : ''}
+                      </td>
                       <td className="p-1.5 border-r border-slate-300 uppercase text-slate-800">
-                        <span className="font-semibold">{bill.frame.brand || 'Titan'}</span>
-                        <span className="text-slate-600 font-medium"> [W: {bill.frame.warranty || 'NIL'}]</span>
+                        {bill.frame.brand && <span className="font-semibold">{bill.frame.brand}</span>}
+                        {bill.frame.warranty && <span className="text-slate-600 font-medium"> [W: {bill.frame.warranty}]</span>}
                       </td>
                       <td className="p-1.5 border-r border-slate-300 text-center font-mono">{bill.frame.qty || 1}</td>
                       <td className="p-1.5 text-right font-mono font-bold">₹ {(Number(bill.frame.price) || 0) * (Number(bill.frame.qty) || 1)}</td>

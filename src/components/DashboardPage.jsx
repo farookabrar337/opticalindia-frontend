@@ -23,13 +23,14 @@ export default function DashboardPage({
   branches = ['Optics India', 'Ayncare'],
   isDarkMode, 
   userRole = 'admin', 
+  userBranch = 'Optics India',
   onNavigateToReminders, 
   onNavigateToBilling, 
   onSelectBill 
 }) {
   const [dateFilter, setDateFilter] = useState('all'); // 'all', 'today', 'overdue', 'upcoming'
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedBranch, setSelectedBranch] = useState('all');
+  const [selectedBranch, setSelectedBranch] = useState(userRole === 'admin' ? 'all' : (userBranch || 'Optics India'));
 
   const _isAdmin = userRole === 'admin';
   // Use local calendar date (YYYY-MM-DD) to align with date picker and avoid timezone drift
@@ -43,12 +44,18 @@ export default function DashboardPage({
 
   // Filter bills by selected branch (Optics India, Ayncare, etc.)
   const branchFilteredBills = useMemo(() => {
-    if (!selectedBranch || selectedBranch === 'all') {
-      return bills;
+    if (userRole === 'admin') {
+      if (!selectedBranch || selectedBranch === 'all') {
+        return bills;
+      }
+      const target = selectedBranch.toLowerCase();
+      return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
+    } else {
+      // Salesperson/employee can strictly only see their assigned branch
+      const target = (userBranch || 'Optics India').toLowerCase();
+      return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
     }
-    const target = selectedBranch.toLowerCase();
-    return bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === target);
-  }, [bills, selectedBranch]);
+  }, [bills, selectedBranch, userRole, userBranch]);
 
   // 1. Memoized Single-Pass Today & Overall KPI Calculations
   const {
@@ -170,46 +177,59 @@ export default function DashboardPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Admin Branch Filter Selector */}
-          <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold shadow-xs transition-all ${
-            selectedBranch !== 'all'
-              ? isDarkMode
-                ? 'bg-[#0B2D5B] text-[#D4AF37] border-[#D4AF37]/60 shadow-md shadow-[#0B2D5B]/20'
-                : 'bg-amber-50 text-[#0B2D5B] border-[#D4AF37] shadow-xs ring-1 ring-[#D4AF37]/40'
-              : isDarkMode
-                ? 'bg-[#061833] border-[#0B2D5B]/70 text-slate-200'
-                : 'bg-white border-[#0B2D5B]/20 text-[#0B2D5B]'
-          }`}>
-            <Building2 className="w-4 h-4 text-[#D4AF37]" />
-            <span className="whitespace-nowrap">Branch:</span>
-            <select
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-              className="bg-transparent font-extrabold focus:outline-none cursor-pointer text-xs"
-              title="Filter Dashboard metrics & orders by Branch"
-            >
-              <option 
-                value="all" 
-                className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
-                style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+          {/* Admin Branch Filter Selector / Salesperson Assigned Branch Badge */}
+          {userRole === 'admin' ? (
+            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold shadow-xs transition-all ${
+              selectedBranch !== 'all'
+                ? isDarkMode
+                  ? 'bg-[#0B2D5B] text-[#D4AF37] border-[#D4AF37]/60 shadow-md shadow-[#0B2D5B]/20'
+                  : 'bg-amber-50 text-[#0B2D5B] border-[#D4AF37] shadow-xs ring-1 ring-[#D4AF37]/40'
+                : isDarkMode
+                  ? 'bg-[#061833] border-[#0B2D5B]/70 text-slate-200'
+                  : 'bg-white border-[#0B2D5B]/20 text-[#0B2D5B]'
+            }`}>
+              <Building2 className="w-4 h-4 text-[#D4AF37]" />
+              <span className="whitespace-nowrap">Branch:</span>
+              <select
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                className="bg-transparent font-extrabold focus:outline-none cursor-pointer text-xs"
+                title="Admin: Filter Dashboard metrics & orders by Branch"
               >
-                All Branches ({bills.length})
-              </option>
-              {branches.map(b => {
-                const count = bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === b.toLowerCase()).length;
-                return (
-                  <option 
-                    key={b} 
-                    value={b} 
-                    className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
-                    style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
-                  >
-                    {b} ({count})
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+                <option 
+                  value="all" 
+                  className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                  style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+                >
+                  All Branches ({bills.length})
+                </option>
+                {branches.map(b => {
+                  const count = bills.filter(bill => (bill.branch || 'Optics India').toLowerCase() === b.toLowerCase()).length;
+                  return (
+                    <option 
+                      key={b} 
+                      value={b} 
+                      className={isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'}
+                      style={{ backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', color: isDarkMode ? '#f8fafc' : '#0f172a' }}
+                    >
+                      {b} ({count})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          ) : (
+            <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold shadow-xs ${
+              isDarkMode
+                ? 'bg-[#0B2D5B]/40 border-[#D4AF37]/40 text-[#D4AF37]'
+                : 'bg-amber-50 text-[#0B2D5B] border-[#D4AF37]/50'
+            }`} title={`Assigned Branch: ${userBranch} (Salesperson restricted to assigned branch)`}>
+              <Building2 className="w-4 h-4 text-[#D4AF37]" />
+              <span className="whitespace-nowrap">Branch:</span>
+              <span className="font-extrabold text-[#0B2D5B] dark:text-[#D4AF37]">{userBranch || 'Optics India'}</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[#0B2D5B]/10 dark:bg-white/10 text-slate-500 font-semibold uppercase tracking-wider">Assigned</span>
+            </div>
+          )}
 
           <button
             onClick={onNavigateToReminders}

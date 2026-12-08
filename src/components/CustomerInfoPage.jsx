@@ -380,20 +380,28 @@ export default function CustomerInfoPage({ bills = [], isDarkMode }) {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-500/10 p-3 rounded-xl">
                         <div>
                           <strong className="text-[#0B2D5B] dark:text-[#D4AF37] font-extrabold block mb-1">Lens Details:</strong>
-                          <div className="space-y-0.5 opacity-90 font-mono text-[11px]">
-                            <div>Type: {bill.lens?.type || 'N/A'} | Coating: {bill.lens?.coating || 'N/A'}</div>
-                            <div>Brand: {bill.lens?.brand || 'N/A'} | Warranty: {bill.lens?.warranty || 'N/A'}</div>
-                            <div>Qty: {bill.lens?.qty || 1} • Price: ₹{bill.lens?.price || 0}</div>
-                          </div>
+                          {bill.lens?.type || bill.lens?.brand || (Number(bill.lens?.price) > 0) ? (
+                            <div className="space-y-0.5 opacity-90 font-mono text-[11px]">
+                              <div>Type: {bill.lens?.type || '-'} | Coating: {bill.lens?.coating || '-'}</div>
+                              <div>Brand: {bill.lens?.brand || '-'} | Warranty: {bill.lens?.warranty || '-'}</div>
+                              <div>Qty: {bill.lens?.qty || 1} • Price: ₹{bill.lens?.price || 0}</div>
+                            </div>
+                          ) : (
+                            <div className="text-slate-400 dark:text-slate-500 italic text-[11px]">No lens specifications</div>
+                          )}
                         </div>
 
                         <div>
                           <strong className="text-[#0B2D5B] dark:text-[#D4AF37] font-extrabold block mb-1">Frame Details:</strong>
-                          <div className="space-y-0.5 opacity-90 font-mono text-[11px]">
-                            <div>Type: {bill.frame?.type || 'N/A'}</div>
-                            <div>Brand: {bill.frame?.brand || 'N/A'} | Warranty: {bill.frame?.warranty || 'N/A'}</div>
-                            <div>Qty: {bill.frame?.qty || 1} • Price: ₹{bill.frame?.price || 0}</div>
-                          </div>
+                          {bill.frame?.brand || bill.frame?.type || (Number(bill.frame?.price) > 0) ? (
+                            <div className="space-y-0.5 opacity-90 font-mono text-[11px]">
+                              <div>Type: {bill.frame?.type || '-'}</div>
+                              <div>Brand: {bill.frame?.brand || '-'} | Warranty: {bill.frame?.warranty || '-'}</div>
+                              <div>Qty: {bill.frame?.qty || 1} • Price: ₹{bill.frame?.price || 0}</div>
+                            </div>
+                          ) : (
+                            <div className="text-slate-400 dark:text-slate-500 italic text-[11px]">No frame specifications</div>
+                          )}
                         </div>
                       </div>
 
