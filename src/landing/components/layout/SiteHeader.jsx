@@ -249,7 +249,7 @@ export function SiteHeader() {
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3 text-[0.72rem] font-bold uppercase tracking-wider text-sky-200 transition-all hover:bg-sky-500/25 active:scale-95 cursor-pointer"
               >
                 <LogIn className="size-3.5 text-sky-300" />
-                <span>Staff Login</span>
+                <span>Login</span>
               </button>
             </div>
           </motion.div>
