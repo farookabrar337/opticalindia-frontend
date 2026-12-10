@@ -3,7 +3,7 @@ import { User, Phone, MapPin, Stethoscope, Calendar, Glasses, DollarSign, Search
 import axios from 'axios';
 import { CATALOG_API, CUSTOMERS_API } from '../config/api';
 import { calculateCustomerWallet } from '../utils/wallet';
-import { formatBillNo } from '../utils/billNumber';
+import { formatBillNo, getNextSequentialBillNo } from '../utils/billNumber';
 
 export default function CustomerPrescriptionForm({ 
   formData, 
@@ -34,10 +34,14 @@ export default function CustomerPrescriptionForm({
     if (userRole !== 'admin') {
       const targetBranch = userBranch || 'Optics India';
       if (formData.branch !== targetBranch) {
-        setFormData(prev => ({ ...prev, branch: targetBranch }));
+        setFormData(prev => ({
+          ...prev,
+          branch: targetBranch,
+          ...(!prev._id && !isEditing ? { billNo: getNextSequentialBillNo(bills, targetBranch) } : {})
+        }));
       }
     }
-  }, [userRole, userBranch, formData.branch, setFormData]);
+  }, [userRole, userBranch, formData.branch, setFormData, bills, isEditing]);
 
   // Sync cashback toggle when loading an existing bill or starting a new bill
   useEffect(() => {
@@ -385,7 +389,14 @@ export default function CustomerPrescriptionForm({
               {userRole === 'admin' ? (
                 <select 
                   value={formData.branch || 'Optics India'}
-                  onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                  onChange={(e) => {
+                    const newBranch = e.target.value;
+                    setFormData(prev => ({
+                      ...prev,
+                      branch: newBranch,
+                      ...(!prev._id && !isEditing ? { billNo: getNextSequentialBillNo(bills, newBranch) } : {})
+                    }));
+                  }}
                   className="bg-transparent font-bold focus:outline-none text-[10px] sm:text-xs cursor-pointer text-[#0B2D5B] dark:text-[#D4AF37]"
                   title="Admin: Switch Store Branch"
                 >

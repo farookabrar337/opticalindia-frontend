@@ -36,13 +36,20 @@ export const parseBillNo = (val) => {
 };
 
 /**
- * Calculate the next continuous sequential bill number starting from '001'.
- * Finds highest bill number in list and increments by 1.
- * If empty list or no bills, starts at '001'.
+ * Calculate the next continuous sequential bill number starting from '001' for a specific branch.
+ * Finds highest bill number in list (filtered by branch if provided) and increments by 1.
+ * If empty list or no bills for that branch, starts at '001'.
  */
-export const getNextSequentialBillNo = (billList = []) => {
+export const getNextSequentialBillNo = (billList = [], branch = null) => {
   if (!billList || !Array.isArray(billList) || billList.length === 0) return '001';
-  const maxNo = billList.reduce((max, b) => {
+  const targetBranch = branch && String(branch).trim().toLowerCase() !== 'all'
+    ? String(branch).trim().toLowerCase()
+    : null;
+  const scopedBills = targetBranch
+    ? billList.filter(b => ((b?.branch && String(b.branch).trim()) || 'Optics India').toLowerCase() === targetBranch)
+    : billList;
+  if (scopedBills.length === 0) return '001';
+  const maxNo = scopedBills.reduce((max, b) => {
     const num = parseBillNo(b?.billNo);
     return num > max ? num : max;
   }, 0);

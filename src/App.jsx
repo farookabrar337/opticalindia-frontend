@@ -431,13 +431,15 @@ function AppContent() {
     }
   }, [currentUser]);
 
-  const resetFormFields = useCallback((currentBills = accessibleBills) => {
+  const resetFormFields = useCallback((currentBills = accessibleBills, targetBranchOverride = null) => {
     setActiveBillId(null);
     setIsEditing(false);
-    const nextBillNo = getNextSequentialBillNo(currentBills);
-    const assignedBranch = currentUser?.role === 'admin' 
-      ? (formData.branch || 'Optics India') 
-      : (currentUser?.branch || 'Optics India');
+    const assignedBranch = targetBranchOverride || (
+      currentUser?.role === 'admin' 
+        ? (formData.branch || 'Optics India') 
+        : (currentUser?.branch || 'Optics India')
+    );
+    const nextBillNo = getNextSequentialBillNo(currentBills, assignedBranch);
 
     setFormData({
       ...defaultFormState,
@@ -455,12 +457,17 @@ function AppContent() {
     const initBills = async () => {
       const fetched = await fetchBills();
       if (!isMounted) return;
-      const nextNo = getNextSequentialBillNo(fetched);
-      setFormData(prev => ({
-        ...prev,
-        billNo: prev.billNo ? formatBillNo(prev.billNo) : nextNo,
-        branch: currentUser?.role === 'admin' ? (prev.branch || 'Optics India') : (currentUser?.branch || 'Optics India')
-      }));
+      setFormData(prev => {
+        const targetBranch = currentUser?.role === 'admin'
+          ? (prev.branch || 'Optics India')
+          : (currentUser?.branch || 'Optics India');
+        const nextNo = getNextSequentialBillNo(fetched, targetBranch);
+        return {
+          ...prev,
+          billNo: prev.billNo ? formatBillNo(prev.billNo) : nextNo,
+          branch: targetBranch
+        };
+      });
     };
     initBills();
     return () => { isMounted = false; };
@@ -477,11 +484,11 @@ function AppContent() {
       return;
     }
 
-    let savedBillNo = formData.billNo ? formatBillNo(formData.billNo) : getNextSequentialBillNo(accessibleBills);
     const customerName = formData.customer.name;
     const assignedBranch = currentUser?.role === 'admin' 
       ? (formData.branch || 'Optics India') 
       : (currentUser?.branch || 'Optics India');
+    let savedBillNo = formData.billNo ? formatBillNo(formData.billNo) : getNextSequentialBillNo(accessibleBills, assignedBranch);
     const savePayload = { ...formData, billNo: savedBillNo, branch: assignedBranch };
 
     try {
@@ -494,10 +501,13 @@ function AppContent() {
         }
       }
       const updatedList = await fetchBills();
-      resetFormFields(updatedList);
+      resetFormFields(updatedList, assignedBranch);
       showNotification(`Customer "${customerName}" info & Bill #${savedBillNo} saved successfully!`, 'success');
     } catch {
-      const existingIdx = bills.findIndex(b => String(b.billNo) === String(formData.billNo));
+      const existingIdx = bills.findIndex(
+        b => String(b.billNo) === String(formData.billNo) &&
+          ((b.branch && String(b.branch).trim()) || 'Optics India').toLowerCase() === assignedBranch.toLowerCase()
+      );
       let updatedList;
       if (existingIdx >= 0) {
         updatedList = [...bills];
@@ -508,7 +518,7 @@ function AppContent() {
         updatedList = [newRecord, ...bills];
         setBills(updatedList);
       }
-      resetFormFields(updatedList);
+      resetFormFields(updatedList, assignedBranch);
       showNotification(`Customer "${customerName}" info & Bill #${savedBillNo} saved successfully!`, 'success');
     }
   };
